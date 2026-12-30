@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ขอพรปีใหม่กับเทพเจ้าโบ้ | GM Lab</title>
+<meta name="description" content="ขอพรได้ 1 ข้อ แล้วดูภาพตัวคุณในวันที่พรเป็นจริง">
+<meta name="theme-color" content="#130B08">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ขอพรปีใหม่ 1 ข้อ กับเทพเจ้าโบ้">
+<meta property="og:description" content="แล้วดูภาพตัวคุณในวันที่พรเป็นจริง">
+<meta property="og:image" content="https://sarunporn-ui.github.io/dsme-2026/bo-wish/assets/og.jpg">
+<link rel="icon" href="assets/bo-hello.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div class="app">
+  <header><img src="assets/gmlab-logo.png" alt="GM Lab" class="logo"><span id="demoTag" class="demo" hidden>โหมดตัวอย่าง</span></header>
+
+  <main>
+    <section id="s-home" class="screen on">
+      <div class="bo-wrap"><i class="halo"></i><img src="assets/bo-hello.png" alt="เทพเจ้าโบ้ หมาน้อยใส่ปลอกคอดาว" class="bo"></div>
+      <h1 tabindex="-1">ขอพรปีใหม่ 1 ข้อ<br>กับเทพเจ้าโบ้</h1>
+      <p class="lead">ถ่ายรูปคุณ บอกพรที่อยากได้ แล้วโบ้จะวาดภาพคุณในวันที่พรเป็นจริง</p>
+      <button class="btn" id="go">เริ่มขอพร</button>
+    </section>
+
+    <section id="s-photo" class="screen">
+      <h2 tabindex="-1">ให้โบ้จำหน้าคุณก่อน</h2>
+      <p class="lead">หน้าตรง แสงสว่าง อยู่คนเดียวในภาพ</p>
+      <div class="cam">
+        <video id="video" playsinline muted autoplay></video>
+        <img id="shot" alt="รูปที่ถ่ายไว้" hidden>
+        <div id="camMsg" class="cam-msg">กำลังเปิดกล้อง</div>
+        <i class="oval" id="oval"></i>
+      </div>
+      <div class="row" id="camBtns">
+        <button class="btn" id="snap" disabled>ถ่ายรูป</button>
+        <label class="btn ghost" for="file">เลือกจากเครื่อง</label>
+        <input type="file" id="file" accept="image/*" class="vh">
+      </div>
+      <div class="row" id="shotBtns" hidden>
+        <button class="btn" id="usePhoto">ใช้รูปนี้</button>
+        <button class="btn ghost" id="retake">ถ่ายใหม่</button>
+      </div>
+    </section>
+
+    <section id="s-wish" class="screen">
+      <div class="mini"><img src="assets/bo-hello.png" alt=""><img id="mini" alt="รูปของคุณ"></div>
+      <h2 tabindex="-1">พรข้อเดียวที่คุณอยากได้</h2>
+      <form id="form" novalidate>
+        <label class="vh" for="wish">พรของคุณ</label>
+        <textarea id="wish" maxlength="120" rows="3" placeholder="เช่น ขอให้ร้านกาแฟของเราเปิดสาขาสอง"></textarea>
+        <div class="count"><span id="err" role="alert"></span><span id="cnt">0/120</span></div>
+        <label class="chk"><input type="checkbox" id="consent"><span>ฉันอายุ 18 ปีขึ้นไป เป็นคนในรูป และยินยอมให้ GM Lab เก็บรูป คำขอพร และภาพที่สร้าง รวมถึงส่งให้ระบบ AI ของ Anthropic และ Google ประมวลผล ขอลบข้อมูลได้โดยทัก GM Lab</span></label>
+        <label class="chk"><input type="checkbox" id="mkt"><span>รับข่าวสารและสิทธิพิเศษจาก GM Lab (ไม่บังคับ)</span></label>
+        <button class="btn" type="submit">ส่งพรให้เทพเจ้าโบ้</button>
+      </form>
+    </section>
+
+    <section id="s-magic" class="screen">
+      <p id="fly" class="fly" aria-hidden="true"></p>
+      <div class="bo-wrap big" id="magicBo"><i class="halo"></i><img src="assets/bo-hello.png" alt="" class="bo"></div>
+      <h2 id="status" tabindex="-1" aria-live="polite"></h2>
+      <p class="lead">โบ้กำลังทำงาน อย่าเพิ่งปิดหน้านี้</p>
+    </section>
+
+    <section id="s-result" class="screen">
+      <h2 tabindex="-1" class="vh">ภาพพรของคุณ</h2>
+      <img id="card" alt="">
+      <p class="hint" id="saveHint">กดค้างที่ภาพเพื่อบันทึกได้</p>
+      <div class="row">
+        <button class="btn" id="share">แชร์ภาพ</button>
+        <button class="btn ghost" id="save">บันทึกภาพ</button>
+      </div>
+      <button class="link" id="copy">คัดลอกลิงก์ชวนเพื่อนมาขอพร</button>
+    </section>
+
+    <section id="s-error" class="screen">
+      <div class="bo-wrap"><img src="assets/bo-hello.png" alt="" class="bo"></div>
+      <h2 tabindex="-1" id="errTitle"></h2>
+      <p class="lead" id="errText"></p>
+      <button class="btn" id="errBtn"></button>
+    </section>
+  </main>
+</div>
+<div id="flash" aria-hidden="true"></div>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="magic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
