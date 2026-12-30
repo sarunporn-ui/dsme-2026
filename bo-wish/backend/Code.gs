@@ -18,6 +18,14 @@ const DEFAULTS = {
 const FALLBACK_IMAGE_MODEL = 'gemini-3.1-flash-image'; // ใช้เมื่อไม่พบโมเดลหลัก (404)
 const ATTEMPTS_PER_USER = 8; // รวมครั้งที่พรไม่ผ่าน กันคนยิงรัว
 
+// สไตล์ภาพ: แก้ตรงนี้ที่เดียวถ้าอยากเปลี่ยนลายเส้น
+const STYLE = [
+  'Create a cute square hand-drawn children\'s picture-book illustration made with wax crayons and coloured pencils.',
+  'Visible waxy crayon grain and pencil strokes, slightly wobbly soft brown outlines, uneven hand-filled colour with bits of paper showing through, on textured cream paper.',
+  'Soft pastel palette only: cream, peach, butter yellow, baby pink, mint, sky blue, lavender. Light, airy and cosy; no dark, neon or heavily saturated areas.',
+  'Rounded simple shapes, chubby adorable proportions, a simple uncluttered background. Flat and hand-made: no 3D render, no airbrush gradients, no glossy digital shading, no anime style.'
+].join(' ');
+
 const SHEET_NAME = 'พร';
 const HEADERS = ['id', 'เวลา', 'สถานะ', 'คำขอพร', 'หมวดพร', 'คำอวยพร', 'ชื่อ LINE', 'LINE userId',
   'deviceId', 'ยินยอมรับข่าวสาร', 'มาจาก', 'ref (คนชวน)', 'รูปต้นแบบ', 'ภาพที่ได้', 'บันทึกภาพ', 'แชร์', 'หมายเหตุ'];
@@ -196,12 +204,12 @@ function paint_(scene, photo) {
   const bo = boImage_();
   if (bo) parts.push({ inlineData: { mimeType: 'image/png', data: bo } });
   parts.push({ text: [
-    'Create a square storybook illustration in soft crayon and pastel texture, warm golden New Year light, orange and cream accents.',
-    'The first image is a photo of the adult main character. Draw them as a friendly illustrated character who is clearly recognisable: keep their face shape, hairstyle, hair colour, skin tone and glasses if any. Do not make it photorealistic and do not beautify, slim, or change their age.',
+    STYLE,
+    'The first image is a photo of the adult main character. Draw them as a friendly illustrated character who is clearly recognisable: keep their face shape, hairstyle, hair colour, skin tone and glasses if any. Redraw them fully in the crayon style: simple small eyes, soft blush cheeks, gentle smile. Never paste or trace the photo, never photorealistic, and do not beautify, slim, or change their age.',
     bo ? 'The second image is Bo, a small cream dog with brown ears, an orange patch over one eye and an orange collar with a gold star. Include Bo, drawn exactly like the reference, beside them with a soft golden halo, happily granting the wish.'
        : 'Include Bo, a small cream dog with brown ears, an orange patch over one eye and an orange collar with a gold star, beside them with a soft golden halo.',
     'Scene: ' + scene,
-    'Exactly one person as the main character, face unobstructed and well lit, in modest everyday clothing. Small golden sparkles in the air. No text, letters, logos, watermarks or borders.'
+    'Exactly one person as the main character, face unobstructed and well lit, in modest everyday clothing. A few small hand-drawn butter-yellow crayon stars in the air. No text, letters, logos, watermarks or borders.'
   ].join('\n') });
 
   const payload = JSON.stringify({
