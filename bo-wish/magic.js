@@ -42,7 +42,7 @@ window.Magic = (() => {
     while (acc > 1) { acc--; if (P.length < 420) spawn(); }
     const c = target && target.getBoundingClientRect();
     const cx = c ? c.left + c.width / 2 : W / 2, cy = c ? c.top + c.height / 2 : H / 2;
-    g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = document.body.classList.contains('night') ? 'lighter' : 'source-over'; // พื้นสว่างใช้ lighter แล้วดาวจะหาย
     P = P.filter(p => (p.t += dt) < p.life);
     for (const p of P) {
       const u = p.t / p.life; let x, y, al = Math.sin(Math.PI * u), s = p.s;

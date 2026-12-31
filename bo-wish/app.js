@@ -4,7 +4,7 @@
   const params = new URLSearchParams(location.search);
   const inLine = /\bLine\//i.test(navigator.userAgent);
   const me = { userId: '', displayName: '' };
-  let photo = '', stream = null, busy = false, result = null, statusTimer = 0;
+  let busy = false, result = null, statusTimer = 0;
 
   $('demoTag').hidden = !DEMO;
 
@@ -30,78 +30,41 @@
 
   function show(name) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
-    if (name !== 'photo') stopCam();
+    document.body.classList.toggle('night', name === 'magic');
     scrollTo(0, 0);
     const h = document.querySelector('#s-' + name + ' h1, #s-' + name + ' h2'); if (h) h.focus({ preventScroll: true });
   }
   let toastT;
   function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3200); }
 
-  // ---------- กล้อง ----------
-  async function openCam() {
-    show('photo'); setShot('');
-    $('snap').disabled = true; $('camMsg').textContent = 'กำลังเปิดกล้อง';
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } } });
-      if (!$('s-photo').classList.contains('on')) { s.getTracks().forEach(t => t.stop()); return; }
-      stream = s; $('video').srcObject = s; await $('video').play();
-      $('camMsg').textContent = ''; $('snap').disabled = false;
-    } catch (e) {
-      $('oval').hidden = true;
-      $('camMsg').textContent = 'เปิดกล้องไม่ได้ กด "เลือกจากเครื่อง" เพื่อถ่ายหรือเลือกรูปแทนได้เลย';
-    }
-  }
-  function stopCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('video').srcObject = null; }
-  function setShot(url) {
-    photo = url; $('shot').hidden = !url; $('video').hidden = !!url; $('oval').hidden = !!url;
-    if (url) { $('shot').src = $('mini').src = url; $('camMsg').textContent = ''; }
-    $('camBtns').hidden = !!url; $('shotBtns').hidden = !url;
-  }
-  function crop(src, w, h) {
-    const n = Math.min(w, h), k = document.createElement('canvas'); k.width = k.height = Math.min(n, 1024);
-    k.getContext('2d').drawImage(src, (w - n) / 2, (h - n) / 2, n, n, 0, 0, k.width, k.height);
-    return k.toDataURL('image/jpeg', .88);
-  }
   const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
-
-  $('go').onclick = openCam;
-  $('retake').onclick = openCam;
-  $('snap').onclick = () => { const v = $('video'); setShot(crop(v, v.videoWidth, v.videoHeight)); stopCam(); };
-  $('file').onchange = async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    const u = URL.createObjectURL(f);
-    try { const i = await loadImg(u); setShot(crop(i, i.naturalWidth, i.naturalHeight)); stopCam(); }
-    catch (x) { toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่นดูนะ'); }
-    URL.revokeObjectURL(u);
-  };
-  $('usePhoto').onclick = () => show('wish');
 
   // ---------- ส่งพร ----------
   $('wish').oninput = () => { $('cnt').textContent = $('wish').value.length + '/120'; $('err').textContent = ''; };
-  $('consent').onchange = () => { $('err').textContent = ''; };
+  $('name').oninput = () => { $('err').textContent = ''; };
   $('form').onsubmit = e => {
     e.preventDefault(); if (busy) return;
-    const wish = $('wish').value.trim();
+    const name = $('name').value.trim(), wish = $('wish').value.trim();
+    if (!name) { $('err').textContent = 'บอกชื่อให้โบ้รู้จักก่อนนะ'; $('name').focus(); return; }
     if (!wish) { $('err').textContent = 'พิมพ์พรที่อยากได้ก่อนนะ'; $('wish').focus(); return; }
-    if (!$('consent').checked) { $('err').textContent = 'ติ๊กยินยอมก่อน โบ้ถึงจะวาดภาพให้ได้'; $('consent').focus(); return; }
-    cast(wish);
+    cast(name, wish);
   };
 
-  const LINES = ['เทพเจ้าโบ้ได้ยินพรของคุณแล้ว', 'กำลังรวบรวมประกายดาว', 'กำลังวาดวันที่พรเป็นจริง', 'กำลังแต้มสีให้ภาพของคุณ', 'อีกนิดเดียว ภาพใกล้เสร็จแล้ว'];
+  const LINES = ['เทพเจ้าโบ้ได้ยินพรของคุณแล้ว', 'กำลังรวบรวมประกายดาว', 'กำลังวาดวอลเปเปอร์นำโชค', 'กำลังระบายสีเทียนให้ภาพของคุณ', 'อีกนิดเดียว ภาพใกล้เสร็จแล้ว'];
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-  async function cast(wish) {
+  async function cast(name, wish) {
     busy = true; document.activeElement.blur(); show('magic');
     let i = 0; $('status').textContent = LINES[0];
     statusTimer = setInterval(() => { i = Math.min(i + 1, LINES.length - 1); $('status').textContent = LINES[i]; }, 6000);
     flyText(wish); Magic.gather($('magicBo'));
     try {
-      const [r] = await Promise.all([request(wish), sleep(4500)]);
+      const [r] = await Promise.all([request(name, wish), sleep(4500)]);
       if (!r.ok) return fail(r.code);
-      const card = await compose(r.image, r.blessing);
+      const card = await compose(r.image, name, r.blessing);
       result = { id: r.id, blessing: r.blessing, url: card };
-      result.file = new File([await (await fetch(card)).blob()], 'bo-wish-2570.jpg', { type: 'image/jpeg' });
-      $('card').src = card; $('card').alt = 'ภาพพรของคุณ คำอวยพร: ' + r.blessing;
+      result.file = new File([await (await fetch(card)).blob()], 'bo-lucky-wallpaper-2570.jpg', { type: 'image/jpeg' });
+      $('card').src = card; $('card').alt = 'วอลเปเปอร์นำโชคของคุณ คำอวยพร: ' + r.blessing;
       await $('card').decode().catch(() => {});
       Magic.burst(); await sleep(130); show('result');
     } catch (e) { console.error(e); fail(e.name === 'AbortError' ? 'timeout' : 'error'); }
@@ -125,12 +88,12 @@
     const r = await fetch(CFG.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(data), signal });
     return r.json();
   }
-  async function request(wish) {
-    if (DEMO) return { ok: true, id: '', image: photo, blessing: 'ขอให้พรข้อนี้เป็นจริงในแบบที่คุณภูมิใจ' };
+  async function request(name, wish) {
+    if (DEMO) return { ok: true, id: '', image: 'assets/sample.jpg', blessing: 'ขอให้พรข้อนี้เป็นจริงในแบบที่คุณภูมิใจ' };
     const ab = new AbortController(), t = setTimeout(() => ab.abort(), 170000);
     try {
       return await post({
-        action: 'wish', wish, photo: photo.split(',')[1], consent: $('consent').checked, marketing: $('mkt').checked,
+        action: 'wish', name, wish, marketing: $('mkt').checked,
         userId: me.userId, displayName: me.displayName, deviceId, source: params.get('utm_source') || (inLine ? 'line' : 'direct'), ref: params.get('ref') || ''
       }, ab.signal);
     } finally { clearTimeout(t); }
@@ -138,44 +101,39 @@
   const track = type => { if (!DEMO && result) post({ action: 'event', type, id: result.id }).catch(() => {}); };
 
   const ERR = {
-    bad_photo: ['โบ้มองหน้าคุณไม่ชัด', 'ขอรูปหน้าตรง แสงสว่าง และมีคุณคนเดียวในภาพ', 'ถ่ายรูปใหม่', openCam],
-    minor: ['กิจกรรมนี้สำหรับอายุ 18 ปีขึ้นไป', 'ถ้าคุณอายุถึงแล้ว ลองถ่ายใหม่ให้เห็นหน้าชัดขึ้น', 'ถ่ายรูปใหม่', openCam],
-    bad_wish: ['พรข้อนี้โบ้ให้ไม่ได้', 'ลองขอพรดีๆ ให้ตัวเองหรือคนที่คุณรัก', 'แก้คำขอพร', () => show('wish')],
+    bad_wish: ['พรข้อนี้โบ้ให้ไม่ได้', 'ลองขอพรดีๆ ให้ตัวเองหรือคนที่คุณรัก และใช้ชื่อที่สุภาพ', 'แก้คำขอพร', () => show('home')],
     user_limit: ['วันนี้ขอพรครบแล้ว', 'เทพเจ้าโบ้ขอพักก่อน พรุ่งนี้กลับมาขอใหม่ได้', 'กลับหน้าแรก', () => show('home')],
     daily_limit: ['วันนี้คนมาขอพรเยอะมาก', 'คิววันนี้เต็มแล้ว พรุ่งนี้กลับมาขอใหม่ได้', 'กลับหน้าแรก', () => show('home')],
-    timeout: ['ภาพใช้เวลานานกว่าปกติ', 'พรและรูปของคุณยังอยู่ ลองส่งอีกครั้งได้', 'กลับไปส่งพร', () => show('wish')],
-    error: ['ภาพยังวาดไม่สำเร็จ', 'พรและรูปของคุณยังอยู่ ลองส่งอีกครั้งได้', 'กลับไปส่งพร', () => show('wish')]
+    timeout: ['ภาพใช้เวลานานกว่าปกติ', 'ชื่อและพรของคุณยังอยู่ ลองส่งอีกครั้งได้', 'กลับไปส่งพร', () => show('home')],
+    error: ['ภาพยังวาดไม่สำเร็จ', 'ชื่อและพรของคุณยังอยู่ ลองส่งอีกครั้งได้', 'กลับไปส่งพร', () => show('home')]
   };
   function fail(code) {
     const [t, d, b, fn] = ERR[code] || ERR.error;
     Magic.idle(); $('errTitle').textContent = t; $('errText').textContent = d; $('errBtn').textContent = b; $('errBtn').onclick = fn; show('error');
   }
 
-  // ---------- การ์ดกรอบ GM Lab 1080x1350 ----------
-  async function compose(src, blessing) {
-    const fam = '"LINE Seed Sans TH"';
-    await Promise.all([document.fonts.load('900 58px ' + fam, 'ก'), document.fonts.load('700 30px ' + fam, 'ก')]).catch(() => {});
-    const [img, logo] = await Promise.all([loadImg(src), loadImg('assets/gmlab-logo.png')]);
-    const k = document.createElement('canvas'); k.width = 1080; k.height = 1350; const x = k.getContext('2d');
-    x.fillStyle = '#130B08'; x.fillRect(0, 0, 1080, 1350);
-    const r = x.createRadialGradient(540, 1480, 0, 540, 1480, 760); r.addColorStop(0, '#F47721'); r.addColorStop(.45, '#7C2D12'); r.addColorStop(1, '#130B0800');
-    x.fillStyle = r; x.fillRect(0, 700, 1080, 650);
-    const box = (a, b, w, h, q) => { x.beginPath(); x.roundRect ? x.roundRect(a, b, w, h, q) : x.rect(a, b, w, h); };
-    x.save(); box(44, 44, 992, 992, 30); x.clip();
-    const n = Math.min(img.naturalWidth, img.naturalHeight);
-    x.drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, 44, 44, 992, 992); x.restore();
-    x.lineWidth = 7; const lg = x.createLinearGradient(44, 1036, 1036, 44); lg.addColorStop(0, '#F47721'); lg.addColorStop(1, '#FFBA85');
-    x.strokeStyle = lg; box(44, 44, 992, 992, 30); x.stroke();
-    [[1012, 66, 52], [946, 40, 24], [66, 1010, 40]].forEach(([a, b, s]) => {
-      x.fillStyle = '#FFD469'; x.beginPath(); x.moveTo(a, b - s); x.quadraticCurveTo(a, b, a + s, b); x.quadraticCurveTo(a, b, a, b + s); x.quadraticCurveTo(a, b, a - s, b); x.quadraticCurveTo(a, b, a, b - s); x.fill();
-    });
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
-    let fs = 54, lines;
-    do { x.font = `900 ${fs}px ${fam}`; lines = wrap(x, blessing, 970); fs -= 2; } while (lines.length > 2 && fs > 34);
-    const lh = (fs + 2) * 1.42; lines.forEach((t, i) => x.fillText(t, 540, 1142 + (i - (lines.length - 1) / 2) * lh));
-    const lh2 = 96; x.drawImage(logo, 44, 1240, lh2 * logo.naturalWidth / logo.naturalHeight, lh2);
-    x.font = `700 32px ${fam}`; x.textAlign = 'right'; x.fillStyle = '#FFF2E8'; x.fillText('สวัสดีปีใหม่ 2570 จากเทพเจ้าโบ้', 1036, 1288);
-    return k.toDataURL('image/jpeg', .92);
+  // ---------- วอลเปเปอร์ขนาดเท่าจอเครื่องนั้นๆ ----------
+  function wallSize() {
+    const d = devicePixelRatio || 1, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+    if (a > 600 || b / a < 1.6) return [1170, 2532]; // คอมหรือแท็บเล็ต: ใช้ขนาดมือถือมาตรฐาน
+    const w = Math.round(Math.min(1440, Math.max(1080, a * d)));
+    return [w, Math.round(w * Math.min(b / a, 2.35))];
+  }
+  async function compose(src, name, blessing) {
+    const fam = 'Mali';
+    await Promise.all([document.fonts.load('700 50px ' + fam, 'กA'), document.fonts.load('500 30px ' + fam, 'กA')]).catch(() => {});
+    const [img, logo] = await Promise.all([loadImg(src), loadImg('assets/gmlab-logo-dark.png')]);
+    const [W, H] = wallSize(), k = document.createElement('canvas'); k.width = W; k.height = H; const x = k.getContext('2d');
+    const z = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * z, ih = img.naturalHeight * z;
+    x.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+    // เว้นบน 1/3 ให้นาฬิกา และวางข้อความเหนือปุ่มไฟฉาย/กล้องของจอล็อก
+    const u = W / 1080; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#3b354a';
+    x.font = `500 ${34 * u}px ${fam}`; x.fillText('ถึง ' + name, W / 2, H * .775, W * .8);
+    let fs = 50, lines;
+    do { x.font = `700 ${fs * u}px ${fam}`; lines = wrap(x, blessing, W * .8); fs -= 2; } while (lines.length > 2 && fs > 28);
+    const lh = (fs + 2) * 1.5 * u; lines.forEach((t, i) => x.fillText(t, W / 2, H * .828 + (i - (lines.length - 1) / 2) * lh));
+    const lw = 170 * u; x.drawImage(logo, (W - lw) / 2, H * .885, lw, lw * logo.naturalHeight / logo.naturalWidth);
+    return k.toDataURL('image/jpeg', .93);
   }
   function wrap(x, text, max) {
     if (x.measureText(text).width <= max) return [text];
@@ -196,7 +154,7 @@
     catch (e) { prompt('คัดลอกลิงก์นี้', link()); return false; }
   }
   $('share').onclick = async () => {
-    const data = { files: [result.file], text: 'ขอพรปีใหม่กับเทพเจ้าโบ้ แล้วได้ภาพนี้มา มาขอพรของคุณบ้าง ' + link() };
+    const data = { files: [result.file], text: 'ขอพรปีใหม่กับเทพเจ้าโบ้ แล้วได้วอลเปเปอร์นำโชคนี้มา มาขอพรของคุณบ้าง ' + link() };
     if (navigator.canShare && navigator.canShare(data)) {
       try { await navigator.share(data); track('share'); } catch (e) { if (e.name !== 'AbortError') toast('แชร์ไม่ได้ กดค้างที่ภาพเพื่อบันทึกแทน'); }
     } else { track('share'); if (await copyLink()) toast('คัดลอกลิงก์แล้ว กดค้างที่ภาพเพื่อบันทึก แล้วโพสต์ได้เลย'); }
